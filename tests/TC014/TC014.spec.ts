@@ -8,5 +8,6 @@ const product2 = await page.locator('.product-title').nth(1).innerText();
 
 expect(product1).not.toEqual(product2);
 await page.screenshot({ path: 'screenshot.png', fullPage: true });;
+await page.getByRole('link', { name: 'Log in' }).click();
 
 });
