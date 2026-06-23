@@ -7,9 +7,9 @@ await page.goto('https://react-shopping-cart-67954.firebaseapp.com/products?utm_
 
 //Locate all add to cart and Product price elements
 
-const addtocart = page.locator('button:has-text("Add to cart")');
+const addtocart = page.locator('button:has-text("Add to cart")'); // Add to cart Button
 
-const pricecard = page.locator('.sc-124al1g-6.ljgnQL');
+const pricecard = page.locator('.sc-124al1g-6.ljgnQL'); //product price class--common
 
 //Prduct price to be declared in the variable targetprice
 
@@ -38,10 +38,10 @@ for (let i = 0; i < count; i++) {
 //Verification of product in the cart../ Retrieve and display product names added to the cart
 const productnameverification = await page.locator('.sc-11uohgb-2.elbkhN').allTextContents();
 console.log(productnameverification);
+await page.screenshot({path:'screenshots/Product.png'});
+//Verification of product available in the cart
 
-//Verification of the Quantity
-// const Quantity= page.locator('.sc-11uohgb-3.gKtloF').allTextContents();
-// console.log(Quantity)
+//await expect(page.locator('.sc-1h98xa9-3.VLMSP')).toHaveText('2');
 
 
 // Retrieve quantity information for all products in the cart
@@ -58,7 +58,7 @@ const pricetext =await page.locator('.sc-11uohgb-4.bnZqjD').allTextContents();
 console.log(pricetext)
 // 
 const cleanedPrices = pricetext.map(price =>
-  price.match(/\d+\.\d+/)?.[0]
+  price.match(/\d+\.\d+/)?.[0]  //remove the other string--capture the number alone
 );
 
 console.log(cleanedPrices);
@@ -72,16 +72,16 @@ console.log(product2Price);
 
 // Add both the values
 const total=(Number(product1Price)+Number(product2Price))
-const removedecimaltotal= total.toFixed(2);
+const removedecimaltotal= total.toFixed(2); // 29.8 make sure to get the fixed 29.80
 
 console.log(removedecimaltotal)
 
 // Retrieve subtotal displayed in the UI
 
-const subtotal= await page.locator('.sc-1h98xa9-9.jzywDV').textContent();
+const subtotal= await page.locator('.sc-1h98xa9-9.jzywDV').textContent();  //Subtotal value
 
 // Remove currency symbol and whitespace for comparison
-const dollarremovaltotal=subtotal?.replace(/\$|\s/g, '')
+const dollarremovaltotal=subtotal?.replace(/\$|\s/g, '') //Removal of $ sign
 
 //const dollarRemovalTotal = subtotal?.replace(/[$\s]/g, '');
 //console.log(subtotal?.replace(/\$|\s/g, ''));// $ 29.80 to 29.80
@@ -93,7 +93,3 @@ console.log(dollarremovaltotal)
 await expect(dollarremovaltotal).toBe(removedecimaltotal);
 
 });
-
-
-
- 
