@@ -1,95 +1,153 @@
-import {test , expect} from '@playwright/test';
+// Import Playwright test and assertion libraries
+import { test, expect } from '@playwright/test';
 
-test ('Same Product Add to Cart', async ({page}) => {
-//Navigate to the shopping cart Application
+// Import Page Object class (currently not used in this test)
+import { Productvalidation } from '../../Pages/ProductVerification-Addtocart';
 
-await page.goto('https://react-shopping-cart-67954.firebaseapp.com/products?utm_source=chatgpt.com');
+// Test case to validate product selection and cart functionality
+test('Same Product Add to Cart', async ({ page }) => {
 
-//Locate all add to cart and Product price elements
+    // Navigate to the shopping cart application
+    await page.goto('https://react-shopping-cart-67954.firebaseapp.com/products?utm_source=chatgpt.com'); //launch the URL
 
-const addtocart = page.locator('button:has-text("Add to cart")'); // Add to cart Button
+    // Target price used to identify products
+    const targetPrice = '$14.90';       // price 
 
-const pricecard = page.locator('.sc-124al1g-6.ljgnQL'); //product price class--common
+    // Locate all product cards displayed on the page
+    const entireproductCards = page.locator('div[class*="sc-124al1g-2"]'); //this class displays entire text, image,price and Name
 
-//Prduct price to be declared in the variable targetprice
+    // Store selected product names for later verification
+    const selectedProducts: string[] = [];  //selectedProducts is an array of strings and stores the multiple variable in an array 
 
-const targetPrice = '$14.90';
+    // Wait until page load is completed
+    await page.waitForLoadState('load', { timeout: 3000 });   //timeout
 
-// Wait for page to load completely
-await page.waitForLoadState('load',{timeout:3000});
+    // Get total number of product cards
+    const count = await entireproductCards.count(); //how many products are there in the application (e.g 16 products)
 
+    // Iterate through all product cards
+    for (let i = 0; i < count; i++) {
 
-// Iterate through all product prices and add matching products to cart
-const count = await pricecard.count();
+        // Get current product card
+        const card = entireproductCards.nth(i); //picks the entire products
 
-for (let i = 0; i < count; i++) {
+        // Retrieve complete text from the card
+        const text = await card.innerText(); // Returns the visible text of that element eg: Freeshipping, Black t shirt and price, and multipled price
 
-  const priceText = await pricecard.nth(i).textContent();
+        // Check whether card contains target price
+        if (text.includes(targetPrice)) { 
 
-  // Click corresponding "Add to cart" button when target price(14.90) is found
+            // Print matched card details
+            //console.log('Matched Card:');
+            //console.log(text);
 
-    if (priceText && priceText.includes(targetPrice)) {
+            // Split card text into separate lines and remove blank lines
+            const lines = text.split('\n')             // \n represents the new line
+                .filter(line => line.trim() !== '');  //Line is an arrow function line.trim() removes spaces before and after the text.
 
-        await addtocart.nth(i).click();
+            // Store product name for validation
+            selectedProducts.push(lines[1]);         //Zero based indexing -->Lines[1] provide the product name as it is lying in the lines[1}]
 
-    };
+            // Click Add to Cart button for matching product
+            await card.getByRole('button', { name: 'Add to cart' }).click();   //click the Add to cart button for the matching product
+        }
+    }
 
-}
-//Verification of product in the cart../ Retrieve and display product names added to the cart
-const productnameverification = await page.locator('.sc-11uohgb-2.elbkhN').allTextContents();
-console.log(productnameverification);
-await page.screenshot({path:'screenshots/Product.png'});
-//Verification of product available in the cart
+    // Print all selected products
+    console.log('\nProducts identified:');                     //log .. means in the new line
+    selectedProducts.forEach(product => console.log(product));  //store the item in the product and print it
 
-//await expect(page.locator('.sc-1h98xa9-3.VLMSP')).toHaveText('2');
+    // Retrieve all product names displayed in the cart
+    const productnameverification =
+        await page.locator('.sc-11uohgb-2.elbkhN').allTextContents(); // get the product names in the cart
 
+    // Print product names available in cart
+    console.log(productnameverification);            // print the name
 
-// Retrieve quantity information for all products in the cart
-const items = await page.locator('.sc-11uohgb-3.gKtloF').allInnerTexts();
+    // Verify cart product names match selected products
+    expect(productnameverification.sort()).toEqual(selectedProducts.sort()); // Verification of product name  in the page and the cart
 
- // Extract and display quantity values from text (e.g., "Quantity: 1")
+    // Retrieve all prices displayed in cart
+    const cartPrices =
+        await page.locator('.sc-11uohgb-4.bnZqjD').allTextContents();   // class indicates the entire value in the cart
 
-for (const item of items) {
-  const quantity = item.match(/Quantity:\s*(\d+)/)?.[1];
-  console.log(quantity);
-}
-//cart total calculations---> fetching the cart value for both the products
-const pricetext =await page.locator('.sc-11uohgb-4.bnZqjD').allTextContents();
-console.log(pricetext)
-// 
-const cleanedPrices = pricetext.map(price =>
-  price.match(/\d+\.\d+/)?.[0]  //remove the other string--capture the number alone
-);
+    // Verify at least one cart item contains target price
+        //   expect(cartPrices.some(price =>
+        // price.includes(targetPrice))).toBeTruthy();
 
-console.log(cleanedPrices);
+        expect(cartPrices.some(price =>price.replace(/\s/g, '').includes(targetPrice.replace(/\s/g, '')) )).toBeTruthy();  // \s remove any whitespaces g replace all occurence
 
- // Store individual product prices
+    // Retrieve cart badge count displayed near cart icon
+    const cartquantity =
+        await page.locator('.sc-1h98xa9-3.VLMSP').textContent(); // in the cart quantity
 
-const [product1Price, product2Price] = cleanedPrices;
+    // Convert badge count into number
+    const cartcount = Number(cartquantity);    // converts the string into the number "3" into 3
 
-console.log(product1Price);
-console.log(product2Price);
+    // Print cart badge count
+    console.log(cartquantity);              //Print 
 
-// Add both the values
-const total=(Number(product1Price)+Number(product2Price))
-const removedecimaltotal= total.toFixed(2); // 29.8 make sure to get the fixed 29.80
+    // Retrieve quantity details of all products in cart
+    const items =
+        await page.locator('.sc-11uohgb-3.gKtloF').allInnerTexts();  // taken the quantities, T shirt and the text(all)
 
-console.log(removedecimaltotal)
+    // Variable to store total quantity count
+    let totalQuantity = 0; //declares the variable initialize with the value 0 .. let allows to change the value
 
-// Retrieve subtotal displayed in the UI
+    // Loop through each cart item
+    for (const item of items) {                                      
 
-const subtotal= await page.locator('.sc-1h98xa9-9.jzywDV').textContent();  //Subtotal value
+        // Extract quantity value using regex
+        const quantity = Number(item.match(/Quantity:\s*(\d+)/)?.[1] || 0);           //Extracting a quantity from a string using regex 
 
-// Remove currency symbol and whitespace for comparison
-const dollarremovaltotal=subtotal?.replace(/\$|\s/g, '') //Removal of $ sign
+        // Print individual product quantity
+        console.log(quantity);                                           
 
-//const dollarRemovalTotal = subtotal?.replace(/[$\s]/g, '');
-//console.log(subtotal?.replace(/\$|\s/g, ''));// $ 29.80 to 29.80
-console.log(dollarremovaltotal)
+        // Add quantity to running total
+        totalQuantity += quantity; // 1 +1  = 2 totalQuantity                                                  //
+    }
 
-// Verification of two values
+    // Print calculated quantity
+    console.log('Total Quantity:', totalQuantity);  // Print the total quantity
 
+    // Print cart badge count
+    console.log('Cart Badge Count:', cartquantity);   // cart quantity
 
-await expect(dollarremovaltotal).toBe(removedecimaltotal);
+    // Verify badge count equals sum of product quantities
+    expect(totalQuantity).toBe(cartcount);         // total quantity is equal to cartcount
+
+    // Retrieve all product prices from cart
+    const pricetext = await page.locator('.sc-11uohgb-4.bnZqjD').allTextContents();         // $14.90
+
+    // Remove currency symbols and convert prices to numbers
+    const cleanedPrices = pricetext.map(price => Number(price.replace(/[^\d.]/g, ''))).filter(price => !isNaN(price)); //.map transform each item ..remove everything not a mumber
+
+    // Print cleaned numeric prices
+    console.log('Individual Prices:', cleanedPrices);
+
+    // Calculate subtotal by summing all prices
+    const total =
+        cleanedPrices.reduce((sum, price) => sum + price, 0); //2+2 =4 sum the value
+
+    // Format subtotal to two decimal places
+    const calculatedSubtotal = total.toFixed(2); // 2 digits
+
+    // Print calculated subtotal
+    console.log('Calculated Subtotal:', calculatedSubtotal);
+    await page.screenshot({path:'calculated/123.png'});
+
+    // Retrieve subtotal displayed in UI
+    const subtotalText =
+        await page.locator('.sc-1h98xa9-9.jzywDV').textContent();  //ssubtotal value
+
+    // Remove currency symbols and spaces
+    const uiSubtotal =
+        subtotalText?.replace(/[^\d.]/g, '').trim();  // remove the symbol
+
+    // Print UI subtotal
+    console.log('UI Subtotal:', uiSubtotal);
+
+    // Verify UI subtotal matches calculated subtotal
+    expect(uiSubtotal).toBe(calculatedSubtotal);
 
 });
